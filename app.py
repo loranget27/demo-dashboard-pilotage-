@@ -25,8 +25,8 @@ RED     = "#EF4444"
 ORANGE  = "#F97316"
 PURPLE  = "#A78BFA"
 TEXT    = "#E8F0FE"
-TEXT2   = "#7B91B0"
-TEXT3   = "#3D5278"
+TEXT2   = "#A9BAD6"
+TEXT3   = "#7A8FB3"
 
 # ── CSS global ───────────────────────────────────────────────────────────────
 st.markdown(f"""
@@ -129,7 +129,7 @@ div[data-testid="metric-container"] {{ display: none !important; }}
 .fisc-sep td {{ background: {CARD2} !important; font-weight: 700 !important; color: {TEXT} !important; font-size: 11px !important; }}
 .fisc-total td {{ font-weight: 800 !important; color: {TEXT} !important; font-size: 13px !important; border-top: 2px solid {BORDER} !important; }}
 
-.disc {{ font-size: 9px; color: {TEXT3}; text-align: right; margin-top: 4px; letter-spacing: .3px; }}
+.disc {{ font-size: 11px; color: {TEXT3}; text-align: right; margin-top: 4px; letter-spacing: .3px; }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -202,10 +202,11 @@ charges_pat_brut      = masse_sal_ytd * 0.42
 exo_lodeom            = charges_pat_brut * 0.35   # Loi LODEOM (DOM)
 charges_pat_nettes    = charges_pat_brut - exo_lodeom
 
-ebitda_ytd            = ca_ytd / 1000 * 0.182     # ~18% EBITDA
+ebitda_ytd            = ca_ytd * 0.182            # ~18% EBITDA (k€)
 amortissements        = 185.0
 charges_fin           = 42.0
-result_comptable      = ebitda_ytd - amortissements - charges_fin
+_charges_except = np.array([0, 28, 0, 0, 0, 0, 0, 32, 0, 0])   # arrêts planifiés fév & août (k€)
+result_comptable      = ebitda_ytd - amortissements - charges_fin - _charges_except.sum()
 reint_non_ded         = 28.0    # charges non déductibles à réintégrer
 prov_deductible       = 35.0    # provisions déductibles
 abat_dom              = 80.0    # abattement spécifique DOM art. 44 quaterdecies CGI
@@ -215,16 +216,9 @@ cir                   = 32.0    # Crédit Impôt Recherche
 is_net                = max(0, is_brut - cir)
 taux_effectif_is      = is_net / max(1, result_comptable) * 100
 
-# Profil saisonnier + charges exceptionnelles (arrêts maintenance fév & août)
-_saison   = np.array([0.78, 0.65, 0.95, 1.08, 1.12, 0.98, 0.72, 0.60, 1.05, 1.18])
-_charges_except = np.array([0, 28, 0, 0, 0, 0, 0, 32, 0, 0])   # arrêts planifiés (k€)
-result_mensuel = np.array([
-    ebitda_ytd / 10 * _saison[i] * (1 + np.random.uniform(-0.10, 0.12))
-    - amortissements / 10
-    - charges_fin / 10
-    - _charges_except[i]
-    for i in range(len(MOIS))
-])
+# Résultat mensuel avant IS = EBITDA réel du mois (18,2 % du CA) − amortissements − frais financiers − arrêts planifiés
+# → somme des 10 mois = résultat comptable (cohérence avec les onglets Direction et Fiscalité)
+result_mensuel = ca_reel.sum(axis=0) * 0.182 - amortissements / 10 - charges_fin / 10 - _charges_except
 
 ATEL_COLORS = [GOLD, TEAL, GREEN]
 PIE_COLORS  = [GOLD, TEAL, BLUE, GREEN, ORANGE, PURPLE]
@@ -465,6 +459,9 @@ def sec(title):
   <div class="sh-line"></div>
 </div>""", unsafe_allow_html=True)
 
+def show(fig):
+    st.plotly_chart(fig, width='stretch', config={'displayModeBar': False})
+
 def layout_dark(height=280, **extra):
     base = dict(
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor=CARD2, height=height,
@@ -554,13 +551,6 @@ tab1, tab2, tab3, tab4, tab5, tab_achat, tab6 = st.tabs([
 # ════════════════════════════════════════════════════════════════════════════════
 with tab1:
     # ── Barre de contrôles ────────────────────────────────────────────────────
-    st.markdown(f"""
-<div style="background:{CARD};border:1px solid {BORDER};border-radius:10px;
-            padding:10px 16px;margin-bottom:12px;position:relative;overflow:hidden;">
-  <div style="position:absolute;top:0;left:0;right:0;height:2px;
-              background:linear-gradient(90deg,{GOLD},{TEAL},transparent);"></div>
-</div>""", unsafe_allow_html=True)
-
     ctrl1, ctrl2, ctrl3 = st.columns([3, 1, 1])
     with ctrl1:
         m_sel_dir = st.select_slider(
@@ -644,6 +634,27 @@ with tab1:
         with col:
             st.markdown(kpi(label, val, delta, icon, up, color), unsafe_allow_html=True)
 
+    # ── À retenir : lecture automatique des chiffres ──────────────────────────
+    _mg_m   = taux_marge[:, M_dir]
+    _ca_m   = ca_reel[:, M_dir]
+    _i_min  = int(np.argmin(_mg_m)); _i_max = int(np.argmax(_mg_m))
+    _part_min = _ca_m[_i_min] / _ca_m.sum() * 100
+    _trs_txt = (f"TRS à {trs_p:.1f}% ({trs_p-trs_prev:+.1f} pt) : "
+                + ("à surveiller." if trs_p < trs_prev else "en progression."))
+    st.markdown(f"""
+<div style="background:{CARD};border:1px solid {BORDER};border-left:3px solid {GOLD};
+            border-radius:10px;padding:12px 18px;margin:6px 0 14px 0;">
+  <div style="font-size:10px;font-weight:800;color:{GOLD};text-transform:uppercase;
+              letter-spacing:1.5px;margin-bottom:6px;">À retenir — {mois_lbl}</div>
+  <div style="font-size:13px;color:{TEXT};line-height:1.6;">
+    CA <b>{ecart_bud_pct:+.1f}%</b> vs budget et marge brute à <b>{taux_mg_p:.1f}%</b>.
+    Mais la moyenne masque un écart de <b>{_mg_m[_i_max]-_mg_m[_i_min]:.0f} points</b> entre gammes :
+    <b>{GAMMES[_i_min]}</b> ne dégage que <b>{_mg_m[_i_min]:.0f}%</b> de marge pour
+    <b>{_part_min:.0f}%</b> du CA, contre <b>{_mg_m[_i_max]:.0f}%</b> pour <b>{GAMMES[_i_max]}</b>.
+    {_trs_txt}
+  </div>
+</div>""", unsafe_allow_html=True)
+
     # ── Graphique CA : toute la période avec mois sélectionné en surbrillance ─
     sec(f"CA réel vs budget — 10 mois 2026  ·  focus {m_sel_dir}")
     ca_tot_r = ca_reel.sum(axis=0)
@@ -652,7 +663,7 @@ with tab1:
     pct_r    = ca_tot_r / ca_tot_b * 100
 
     # Couleurs : mois sélectionné plus lumineux
-    bar_colors_b = [GOLD if i == M_dir else BORDER for i in range(len(MOIS))]
+    bar_colors_b = [GOLD if i == M_dir else "#2C4268" for i in range(len(MOIS))]
     bar_colors_r = []
     for i, (r, b) in enumerate(zip(ca_tot_r, ca_tot_b)):
         base = GREEN if r >= b else RED
@@ -698,7 +709,7 @@ with tab1:
                         tickfont=dict(color=GOLD, size=10), ticksuffix="%",
                         title=dict(text="Réalisation %", font=dict(color=GOLD, size=10))),
         ))
-        st.plotly_chart(fig1, width='stretch')
+        show(fig1)
 
     with t1b:
         fig_ec = go.Figure(go.Bar(
@@ -709,7 +720,7 @@ with tab1:
                                  for i in range(len(MOIS))], width=2),
             ),
             text=[f"{e:+.0f}" for e in ecart_k],
-            textposition="outside", textfont=dict(size=9, color=TEXT),
+            textposition="outside", textfont=dict(size=9, color=TEXT), cliponaxis=False,
             hovertemplate="<b>%{y}</b><br>Écart vs budget : <b>%{x:+.0f} k€</b><extra></extra>",
         ))
         fig_ec.add_vline(x=0, line=dict(color=BORDER, width=1))
@@ -724,7 +735,7 @@ with tab1:
             yaxis=dict(gridcolor="rgba(0,0,0,0)", linecolor="rgba(0,0,0,0)",
                        tickfont=dict(color=TEXT2, size=10)),
         ))
-        st.plotly_chart(fig_ec, width='stretch')
+        show(fig_ec)
 
     # ── 3 graphiques du bas ───────────────────────────────────────────────────
     ca1, ca2, ca3 = st.columns(3)
@@ -747,9 +758,10 @@ with tab1:
             textposition="outside", textfont=dict(color=TEXT, size=11),
             hovertemplate="<b>%{y}</b><br>Taux de marge : <b>%{x:.1f}%</b><extra></extra>",
         ))
-        fig2.add_vline(x=35, line=dict(color=TEXT3, dash="dot", width=1.5))
-        fig2.add_annotation(x=36, y=-0.4, text="Moy. porte.", showarrow=False,
-                            font=dict(size=8, color=TEXT3), xanchor="left")
+        mg_pond = (ca_reel[:, M_dir] * taux_marge[:, M_dir]).sum() / ca_reel[:, M_dir].sum()
+        fig2.add_vline(x=mg_pond, line=dict(color=TEXT2, dash="dot", width=1.5))
+        fig2.add_annotation(x=mg_pond + 1, y=-0.4, text=f"Moy. pondérée {mg_pond:.1f}%", showarrow=False,
+                            font=dict(size=10, color=TEXT2), xanchor="left")
         fig2.update_layout(**layout_dark(
             height=265, showlegend=False,
             title=dict(text="Taux de marge par gamme", font=dict(size=11, color=TEXT3), x=0.01, y=0.99, xanchor="left"),
@@ -758,7 +770,7 @@ with tab1:
             yaxis=dict(gridcolor=BORDER, linecolor=BORDER, zeroline=False,
                        tickfont=dict(color=TEXT2, size=10)),
         ))
-        st.plotly_chart(fig2, width='stretch')
+        show(fig2)
 
     with ca2:
         sec("Résultat mensuel — 10 mois 2026")
@@ -783,7 +795,7 @@ with tab1:
                        tickfont=dict(color=TEXT2, size=10),
                        title=dict(text="k€", font=dict(color=TEXT3, size=9))),
         ))
-        st.plotly_chart(fig_res, width='stretch')
+        show(fig_res)
 
     with ca3:
         sec(f"Répartition CA — {m_sel_dir} 2026")
@@ -807,7 +819,7 @@ with tab1:
             hoverlabel=dict(bgcolor=CARD, bordercolor=BORDER, font=dict(size=11, color=TEXT, family="Inter, Arial, sans-serif")),
             font=dict(family="Inter, Arial, sans-serif", size=10, color=TEXT2)
         )
-        st.plotly_chart(fig3, width='stretch')
+        show(fig3)
 
 # ════════════════════════════════════════════════════════════════════════════════
 # TAB 2 — VUE COMMERCIALE
@@ -928,7 +940,7 @@ with tab2:
                         tickfont=dict(color=PURPLE, size=10),
                         title=dict(text="Cumul %", font=dict(color=PURPLE, size=10))),
         ))
-        st.plotly_chart(fig_par, width='stretch')
+        show(fig_par)
 
     # ── Matrice + Marge de négo ───────────────────────────────────────────────
     sc1, sc2 = st.columns(2)
@@ -986,7 +998,7 @@ with tab2:
                      font=dict(size=9, color=GREEN), showarrow=False),
             ]
         ))
-        st.plotly_chart(fig_sc, width='stretch')
+        show(fig_sc)
 
     with sc2:
         sec("Marge de négociation disponible par gamme")
@@ -1015,7 +1027,7 @@ with tab2:
             xaxis=dict(gridcolor="rgba(0,0,0,0)", linecolor="rgba(0,0,0,0)",
                        tickfont=dict(color=TEXT2, size=10)),
         ))
-        st.plotly_chart(fig_neg, width='stretch')
+        show(fig_neg)
 
     # ── DSO + Commandes ───────────────────────────────────────────────────────
     fc1, fc2 = st.columns([2, 3])
@@ -1043,7 +1055,7 @@ with tab2:
                 xaxis=dict(gridcolor="rgba(0,0,0,0)", linecolor="rgba(0,0,0,0)",
                            tickfont=dict(color=TEXT2, size=9), tickangle=-20),
             ))
-            st.plotly_chart(fig_dso, width='stretch')
+            show(fig_dso)
 
     with fc2:
         sec("Commandes vs prévisions mensuelles (k€)")
@@ -1068,7 +1080,7 @@ with tab2:
             xaxis=dict(gridcolor=BORDER, linecolor=BORDER, zeroline=False,
                        tickfont=dict(color=TEXT2, size=10)),
         ))
-        st.plotly_chart(fig_cmd, width='stretch')
+        show(fig_cmd)
 
     # ════════════════════════════════════════════════════════════════════════════
     # SIMULATEUR DE REMISE COMMERCIALE
@@ -1245,7 +1257,7 @@ with tab3:
             showarrow=False, font=dict(size=9, color=TEXT3)
         )]
     ))
-    st.plotly_chart(fig_wfv, width='stretch')
+    show(fig_wfv)
 
     # ── Bloc 3 : TRS gauges + Radar performance ───────────────────────────────
     sec("TRS par atelier & Radar performance globale")
@@ -1285,7 +1297,7 @@ with tab3:
                             paper_bgcolor="rgba(0,0,0,0)",
                             font=dict(family="Inter, Arial, sans-serif"))
         with col:
-            st.plotly_chart(fig_g, width='stretch')
+            show(fig_g)
 
     with g4:
         fig_rad = go.Figure()
@@ -1316,7 +1328,7 @@ with tab3:
                         x=0.5, y=-0.1, xanchor="center", orientation="h"),
             font=dict(family="Inter, Arial, sans-serif", color=TEXT2)
         )
-        st.plotly_chart(fig_rad, width='stretch')
+        show(fig_rad)
 
     # ── Bloc 4 : Coûts std vs réels par composante ───────────────────────────
     sec("Coût / kg — Standard vs Réel par composante et par atelier")
@@ -1358,7 +1370,7 @@ with tab3:
                        tickfont=dict(color=TEXT2, size=9), tickangle=-15),
         ))
         with col:
-            st.plotly_chart(fig_cv, width='stretch')
+            show(fig_cv)
 
     # ── Bloc 5 : CNQ + Rendement matière + Évolution coût/kg ─────────────────
     sec("Coût de Non-Qualité, Rendement matière & Évolution coût/kg")
@@ -1398,7 +1410,7 @@ with tab3:
             xaxis=dict(gridcolor="rgba(0,0,0,0)", linecolor="rgba(0,0,0,0)",
                        tickfont=dict(color=TEXT2, size=10)),
         ))
-        st.plotly_chart(fig_cnq, width='stretch')
+        show(fig_cnq)
 
     with b5b:
         # Rendement matière réel vs cible
@@ -1428,7 +1440,7 @@ with tab3:
                               xref="paper", yref="paper", showarrow=False,
                               font=dict(size=9, color=GOLD))]
         ))
-        st.plotly_chart(fig_rdt, width='stretch')
+        show(fig_rdt)
 
     with b5c:
         # Évolution coût/kg avec cibles
@@ -1459,7 +1471,7 @@ with tab3:
             xaxis=dict(gridcolor=BORDER, linecolor=BORDER, zeroline=False,
                        tickfont=dict(color=TEXT2, size=9)),
         ))
-        st.plotly_chart(fig_ck, width='stretch')
+        show(fig_ck)
 
 # ════════════════════════════════════════════════════════════════════════════════
 # TAB 4 — FISCALITÉ
@@ -1527,8 +1539,9 @@ with tab4:
         x=wf_labels,
         y=wf_values,
         textposition="outside",
-        text=[f"{v:+.0f}" if m == "relative" else f"{abs(v):.0f} k€"
-              for v, m in zip(wf_values, wf_measures)],
+        text=[f"{result_comptable:.0f} k€", f"{reint_non_ded:+.0f}", f"{-prov_deductible:+.0f}",
+              f"{-abat_dom:+.0f}", f"{result_fiscal:.0f} k€", f"{-is_brut:+.0f}",
+              f"{cir:+.0f}", f"{is_net:.0f} k€"],
         textfont=dict(size=10, color=TEXT, family="Inter, Arial"),
         connector=dict(line=dict(color=BORDER, width=1, dash="dot")),
         increasing=dict(marker=dict(color=GREEN, line_width=0)),
@@ -1551,7 +1564,7 @@ with tab4:
         xaxis=dict(gridcolor="rgba(0,0,0,0)", linecolor="rgba(0,0,0,0)",
                    tickfont=dict(color=TEXT2, size=10)),
     ))
-    st.plotly_chart(fig_wf, width='stretch')
+    show(fig_wf)
 
     # ── Charges sociales + résultat mensuel ────────────────────────────────────
     fc1, fc2 = st.columns(2)
@@ -1581,7 +1594,7 @@ with tab4:
             xaxis=dict(gridcolor="rgba(0,0,0,0)", linecolor="rgba(0,0,0,0)",
                        tickfont=dict(color=TEXT2, size=10)),
         ))
-        st.plotly_chart(fig_cs, width='stretch')
+        show(fig_cs)
 
     with fc2:
         sec("Résultat mensuel avant IS — 10 mois 2026")
@@ -1612,17 +1625,17 @@ with tab4:
             xaxis=dict(gridcolor=BORDER, linecolor=BORDER, zeroline=False,
                        tickfont=dict(color=TEXT2, size=10)),
         ))
-        st.plotly_chart(fig_rm, width='stretch')
+        show(fig_rm)
 
     # ── Tableau synthèse fiscal ────────────────────────────────────────────────
     sec("Tableau de synthèse fiscale — YTD Oct 2026")
     lignes = [
         ("", "Chiffre d'affaires YTD",         f"{ca_ytd/1000:.1f} M€",   "—",          TEXT),
-        ("", "Charges d'exploitation",          f"{ca_ytd/1000*(1-0.182)-amortissements:.0f} k€", "—", TEXT2),
-        ("", "EBITDA",                          f"{ebitda_ytd:.0f} k€",    f"{ebitda_ytd/(ca_ytd/1000)*100:.1f}%", TEAL),
+        ("", "Charges d'exploitation",          f"{ca_ytd*(1-0.182):.0f} k€", "—", TEXT2),
+        ("", "EBITDA",                          f"{ebitda_ytd:.0f} k€",    f"{ebitda_ytd/ca_ytd*100:.1f}%", TEAL),
         ("", "Dotations aux amortissements",    f"- {amortissements:.0f} k€", "—",        TEXT2),
         ("", "Charges financières",             f"- {charges_fin:.0f} k€",    "—",        TEXT2),
-        ("SEP", "RÉSULTAT COMPTABLE",           f"{result_comptable:.0f} k€",  f"{result_comptable/(ca_ytd/1000)*100:.1f}%", TEXT),
+        ("SEP", "RÉSULTAT COMPTABLE",           f"{result_comptable:.0f} k€",  f"{result_comptable/ca_ytd*100:.1f}%", TEXT),
         ("", "Réintégrations (charges non déd.)", f"+ {reint_non_ded:.0f} k€", "—",      TEXT2),
         ("", "Provisions déductibles",          f"- {prov_deductible:.0f} k€",  "—",      TEXT2),
         ("", "Abattement DOM (art. 44 quater)", f"- {abat_dom:.0f} k€",         "DOM",    GREEN),
@@ -1748,7 +1761,7 @@ with tab5:
             xaxis=dict(gridcolor=BORDER, linecolor=BORDER, zeroline=False,
                        tickfont=dict(color=TEXT2, size=10)),
         ))
-        st.plotly_chart(fig_ms, width='stretch')
+        show(fig_ms)
 
     with ms2:
         # Absentéisme par motif et par atelier (stacked horizontal)
@@ -1775,7 +1788,7 @@ with tab5:
             yaxis=dict(gridcolor="rgba(0,0,0,0)", linecolor="rgba(0,0,0,0)",
                        tickfont=dict(color=TEXT2, size=11)),
         ))
-        st.plotly_chart(fig_abs, width='stretch')
+        show(fig_abs)
 
     # ── Pyramide des âges + Répartition effectifs ─────────────────────────────
     sec("Structure des effectifs")
@@ -1808,7 +1821,7 @@ with tab5:
                 showarrow=False, font=dict(size=9, color=TEXT2)
             )]
         ))
-        st.plotly_chart(fig_pyr, width='stretch')
+        show(fig_pyr)
 
     with py2:
         # Répartition par type de contrat (donut)
@@ -1830,7 +1843,7 @@ with tab5:
             modebar=dict(bgcolor="rgba(0,0,0,0)", color=TEXT3, activecolor=GOLD),
             font=dict(family="Inter, Arial, sans-serif", size=10, color=TEXT2)
         )
-        st.plotly_chart(fig_cont, width='stretch')
+        show(fig_cont)
 
     with py3:
         # Répartition par catégorie
@@ -1850,7 +1863,7 @@ with tab5:
             modebar=dict(bgcolor="rgba(0,0,0,0)", color=TEXT3, activecolor=GOLD),
             font=dict(family="Inter, Arial, sans-serif", size=10, color=TEXT2)
         )
-        st.plotly_chart(fig_cat, width='stretch')
+        show(fig_cat)
 
     # ── Sécurité + Formation + Heures sup ─────────────────────────────────────
     sec("Sécurité, Formation & Heures supplémentaires")
@@ -1885,7 +1898,7 @@ with tab5:
         fig_tf.update_layout(height=265, margin=dict(l=16, r=16, t=20, b=0),
                              paper_bgcolor="rgba(0,0,0,0)",
                              font=dict(family="Inter, Arial, sans-serif"))
-        st.plotly_chart(fig_tf, width='stretch')
+        show(fig_tf)
 
     with sf2:
         # Formation — barres de progression HTML
@@ -1957,7 +1970,7 @@ with tab5:
                 showarrow=False, font=dict(size=9, color=TEXT2)
             )]
         ))
-        st.plotly_chart(fig_hs, width='stretch')
+        show(fig_hs)
 
     # ── Évolution absentéisme mensuel ─────────────────────────────────────────
     sec("Évolution du taux d'absentéisme global — 10 mois 2026")
@@ -1987,7 +2000,7 @@ with tab5:
         xaxis=dict(gridcolor=BORDER, linecolor=BORDER, zeroline=False,
                    tickfont=dict(color=TEXT2, size=10)),
     ))
-    st.plotly_chart(fig_abm, width='stretch')
+    show(fig_abm)
 
 # ════════════════════════════════════════════════════════════════════════════════
 # TAB ACHAT — ACHATS & PRIX DE REVIENT
@@ -2118,7 +2131,7 @@ unsafe_allow_html=True)
                        tickfont=dict(color=TEXT2, size=10), range=[90, 128],
                        title=dict(text="Index (100 = engagement)", font=dict(color=TEXT3, size=9))),
         ))
-        st.plotly_chart(fig_cours, width='stretch')
+        show(fig_cours)
 
     with ag2:
         sec("Décomposition coût matières annuel — engagé vs économie réalisée (k€)")
@@ -2150,7 +2163,7 @@ unsafe_allow_html=True)
                        tickfont=dict(color=TEXT2, size=10),
                        title=dict(text="k€ / an", font=dict(color=TEXT3, size=10))),
         ))
-        st.plotly_chart(fig_pr, width='stretch')
+        show(fig_pr)
 
     # ── Simulateur N+1 ────────────────────────────────────────────────────────
     sec("Simulateur prix de revient — Campagne 2027 (engagements à signer avant déc. 2026)")
@@ -2221,7 +2234,7 @@ unsafe_allow_html=True)
                        tickfont=dict(color=TEXT2, size=10),
                        title=dict(text="k€ annuel", font=dict(color=TEXT3, size=10))),
         ))
-        st.plotly_chart(fig_wf, width='stretch')
+        show(fig_wf)
 
     with swf2:
         up_total = delta_n1 <= 0
