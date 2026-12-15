@@ -821,6 +821,108 @@ with tab1:
         )
         show(fig3)
 
+    # ── Helpers simulateurs ───────────────────────────────────────────────────
+    def sim_header(title, subtitle):
+        st.markdown(f"""
+<div style="background:{CARD};border:1px solid {BORDER};border-radius:10px;
+            padding:16px 20px;margin-top:14px;position:relative;overflow:hidden;">
+  <div style="position:absolute;top:0;left:0;right:0;height:2px;
+              background:linear-gradient(90deg,{GOLD},{ORANGE},transparent);"></div>
+  <div style="font-size:10px;font-weight:800;color:{GOLD};text-transform:uppercase;
+              letter-spacing:2px;margin-bottom:4px;">⚡ {title}</div>
+  <div style="font-size:11px;color:{TEXT2};">{subtitle}</div>
+</div>""", unsafe_allow_html=True)
+
+    def sim_cards(items):
+        cols = st.columns(len(items))
+        for col, (label, val, delta, good, bc) in zip(cols, items):
+            dc = GREEN if good else RED
+            with col:
+                st.markdown(f"""
+<div class="kpi">
+  <div class="kpi-top" style="background:{bc};"></div>
+  <div class="kpi-glow" style="background: radial-gradient(ellipse at top, {bc}18 0%, transparent 70%);"></div>
+  <div class="kpi-label">{label}</div>
+  <div class="kpi-val" style="color:{dc};">{val}</div>
+  <div class="kpi-delta" style="color:{dc};">{delta}</div>
+</div>""", unsafe_allow_html=True)
+
+    # ── Simulateur 1 : mix produit ────────────────────────────────────────────
+    sim_header("Simulateur de mix produit",
+               "Déplacez du chiffre d'affaires d'une gamme vers une autre : le CA total ne change pas, "
+               "mais la marge globale, si. C'est là que la moyenne cache l'information.")
+    mx1, mx2, mx3 = st.columns([1, 1, 2])
+    with mx1:
+        g_src = st.selectbox("Gamme à réduire", GAMMES, index=GAMMES.index("Sucre Blanc"), key="mix_src")
+    with mx2:
+        g_dst = st.selectbox("Gamme à développer", GAMMES, index=GAMMES.index("Rhum Arrangé"), key="mix_dst")
+    with mx3:
+        mix_pct = st.slider("Part du CA de la gamme réduite reportée (%)", 0, 50, 10, step=1, key="mix_pct")
+
+    if g_src == g_dst:
+        st.info("Choisissez deux gammes différentes pour simuler un report de mix.")
+    else:
+        _i, _j = GAMMES.index(g_src), GAMMES.index(g_dst)
+        _ca  = ca_reel[:, M].copy()
+        _tm  = taux_marge[:, M]
+        _mg0 = (_ca * _tm / 100).sum()
+        _tr  = _ca[_i] * mix_pct / 100
+        _ca2 = _ca.copy(); _ca2[_i] -= _tr; _ca2[_j] += _tr
+        _mg1 = (_ca2 * _tm / 100).sum()
+        _t0, _t1 = _mg0 / _ca.sum() * 100, _mg1 / _ca2.sum() * 100
+        _dmg = _mg1 - _mg0
+        sim_cards([
+            ("CA reporté", f"{_tr:.0f} k€", f"{g_src} → {g_dst}", True, BLUE),
+            ("Marge brute globale", f"{_t1:.1f}%", f"{_t1-_t0:+.2f} pt vs {_t0:.1f}% actuel", _t1 >= _t0, TEAL),
+            ("Marge brute du mois", f"{_dmg:+.1f} k€", f"{_mg0:.0f} → {_mg1:.0f} k€", _dmg >= 0, GOLD),
+            ("Effet annualisé", f"{_dmg*12:+.0f} k€", "à CA total constant", _dmg >= 0, PURPLE),
+        ])
+        st.markdown(f"""
+<div style="margin-top:10px;background:rgba(34,197,94,.06);border:1px solid {GREEN if _dmg>=0 else RED};
+            border-radius:8px;padding:10px 16px;font-size:12px;font-weight:600;color:{GREEN if _dmg>=0 else RED};">
+  Reporter {mix_pct}% du CA {g_src} ({_tm[_i]:.0f}% de marge) vers {g_dst} ({_tm[_j]:.0f}% de marge) :
+  marge globale {_t0:.1f}% → {_t1:.1f}%, sans vendre un euro de plus.
+</div>""", unsafe_allow_html=True)
+
+    # ── Simulateur 2 : atterrissage annuel ────────────────────────────────────
+    sim_header("Atterrissage annuel 2026",
+               "Projection de fin d'année à partir du réalisé Jan–Oct. Le budget Nov–Déc prolonge la tendance budgétaire.")
+    _bud_nd = np.array([ca_bud[:, M].sum() * 1.01, ca_bud[:, M].sum() * 1.02])
+    _bud_an = ca_ytd_bud + _bud_nd.sum()
+    _ecart_ytd = (ca_ytd / ca_ytd_bud - 1) * 100
+    at1, at2 = st.columns(2)
+    with at1:
+        ecart_nd = st.slider("Écart vs budget sur Nov–Déc (%)", -15.0, 15.0,
+                             float(round(_ecart_ytd, 1)), step=0.5, key="att_ecart",
+                             help="Par défaut : l'écart moyen constaté sur Jan–Oct.")
+    with at2:
+        d_ebitda = st.slider("Variation du taux d'EBITDA sur Nov–Déc (pt)", -3.0, 3.0, 0.0, step=0.5, key="att_ebitda")
+    _ca_nd   = _bud_nd * (1 + ecart_nd / 100)
+    _ca_an   = ca_ytd + _ca_nd.sum()
+    _eb_an   = ebitda_ytd + _ca_nd.sum() * (0.182 + d_ebitda / 100)
+    _eb_bud  = _bud_an * 0.175
+    sim_cards([
+        ("CA atterrissage 2026", f"{_ca_an/1000:.2f} M€", f"Budget annuel {_bud_an/1000:.2f} M€", _ca_an >= _bud_an, GOLD),
+        ("Écart vs budget annuel", f"{(_ca_an/_bud_an-1)*100:+.1f}%", f"{_ca_an-_bud_an:+.0f} k€", _ca_an >= _bud_an, BLUE),
+        ("EBITDA atterrissage", f"{_eb_an:.0f} k€", f"{_eb_an/_ca_an*100:.1f}% du CA", True, PURPLE),
+        ("EBITDA vs cible", f"{_eb_an-_eb_bud:+.0f} k€", "cible fictive : 17,5% du CA budget", _eb_an >= _eb_bud, TEAL),
+    ])
+    _mois12 = MOIS + ["Nov", "Déc"]
+    _reel12 = list(ca_reel.sum(axis=0)) + list(_ca_nd)
+    _bud12  = list(ca_bud.sum(axis=0)) + list(_bud_nd)
+    fig_att = go.Figure()
+    fig_att.add_trace(go.Bar(x=_mois12[:10], y=_reel12[:10], name="Réel",
+                             marker_color=GOLD, hovertemplate="%{x} : %{y:.0f} k€<extra></extra>"))
+    fig_att.add_trace(go.Bar(x=_mois12[10:], y=_reel12[10:], name="Projeté",
+                             marker=dict(color="rgba(245,166,35,.35)", line=dict(color=GOLD, width=1.5)),
+                             hovertemplate="%{x} (proj.) : %{y:.0f} k€<extra></extra>"))
+    fig_att.add_trace(go.Scatter(x=_mois12, y=_bud12, name="Budget", mode="lines+markers",
+                                 line=dict(color=TEAL, width=2, dash="dot"),
+                                 hovertemplate="%{x} budget : %{y:.0f} k€<extra></extra>"))
+    fig_att.update_layout(**layout_dark(height=250, barmode="overlay"))
+    show(fig_att)
+
+
 # ════════════════════════════════════════════════════════════════════════════════
 # TAB 2 — VUE COMMERCIALE
 # ════════════════════════════════════════════════════════════════════════════════
@@ -1472,6 +1574,32 @@ with tab3:
                        tickfont=dict(color=TEXT2, size=9)),
         ))
         show(fig_ck)
+
+    # ── Simulateur : gain de TRS ──────────────────────────────────────────────
+    sim_header("Simulateur de gain de TRS",
+               "Combien rapporte un point de rendement de plus sur un atelier ? "
+               "Capacité libérée × part effectivement vendue × taux de marge de l'atelier.")
+    _AT_GAMMES = {"Chocolaterie": [0, 1], "Sucrerie": [2, 3, 4, 5]}
+    ts1, ts2, ts3 = st.columns([1, 2, 2])
+    with ts1:
+        at_sel = st.selectbox("Atelier", list(_AT_GAMMES.keys()), key="trs_atelier")
+    with ts2:
+        gain_trs = st.slider("Gain de TRS (points)", 0.0, 10.0, 3.0, step=0.5, key="trs_gain")
+    with ts3:
+        part_vendue = st.slider("Part de la capacité libérée qui se vend (%)", 0, 100, 50, step=5, key="trs_vendu")
+    _gi = _AT_GAMMES[at_sel]
+    _trs0 = float(trs[list(_AT_GAMMES.keys()).index(at_sel), M])
+    _ca_at = ca_reel[_gi, M].sum()
+    _tm_at = (ca_reel[_gi, M] * taux_marge[_gi, M]).sum() / _ca_at
+    _ca_add = _ca_at * (gain_trs / _trs0) * part_vendue / 100
+    _mg_add = _ca_add * _tm_at / 100
+    sim_cards([
+        ("TRS atelier", f"{_trs0+gain_trs:.1f}%", f"{gain_trs:+.1f} pt vs {_trs0:.1f}% actuel", gain_trs >= 0, TEAL),
+        ("CA additionnel / mois", f"{_ca_add:+.0f} k€", f"sur {_ca_at:.0f} k€ de CA atelier", _ca_add >= 0, GOLD),
+        ("Marge additionnelle / an", f"{_mg_add*12:+.0f} k€", f"à {_tm_at:.0f}% de marge", _mg_add >= 0, GREEN),
+        ("Équivalent CA annuel", f"{_ca_add*12:+.0f} k€", "sans investissement machine", _ca_add >= 0, BLUE),
+    ])
+
 
 # ════════════════════════════════════════════════════════════════════════════════
 # TAB 4 — FISCALITÉ
