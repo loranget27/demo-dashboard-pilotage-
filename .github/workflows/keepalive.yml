@@ -1,0 +1,48 @@
+name: Garder les apps Streamlit éveillées
+
+on:
+  schedule:
+    - cron: "17 */8 * * *"   # toutes les 8 heures
+  workflow_dispatch:          # lancement manuel possible
+
+jobs:
+  visite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer Playwright
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+
+      - name: Ouvrir chaque app dans un vrai navigateur
+        run: |
+          cat > visite.py <<'EOF'
+          from playwright.sync_api import sync_playwright
+
+          URLS = [
+              "https://gok7vq63evpmvansr9ze2k.streamlit.app/",   # Île Sucrée
+              "https://euhupbednasktbqpft48mw.streamlit.app/",   # Distillerie
+          ]
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              for url in URLS:
+                  page = browser.new_page()
+                  page.goto(url, wait_until="domcontentloaded", timeout=60000)
+                  page.wait_for_timeout(8000)
+                  bouton = page.get_by_role("button", name="Yes, get this app back up!")
+                  if bouton.count() > 0:
+                      print("App endormie, réveil :", url)
+                      bouton.first.click()
+                  else:
+                      print("App déjà éveillée :", url)
+                  page.wait_for_timeout(25000)
+                  page.close()
+              browser.close()
+          EOF
+          python visite.py
