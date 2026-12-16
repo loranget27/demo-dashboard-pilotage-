@@ -12,124 +12,193 @@ st.set_page_config(
 )
 
 # ── Palette industrielle ──────────────────────────────────────────────────────
-BG      = "#080D18"
-CARD    = "#0F1621"
-CARD2   = "#131E2E"
-BORDER  = "#1E2D45"
-GOLD    = "#F5A623"
-GOLD2   = "#D97706"
-TEAL    = "#06B6D4"
-BLUE    = "#3B82F6"
-GREEN   = "#22C55E"
-RED     = "#EF4444"
-ORANGE  = "#F97316"
-PURPLE  = "#A78BFA"
-TEXT    = "#E8F0FE"
-TEXT2   = "#A9BAD6"
-TEXT3   = "#7A8FB3"
+BG      = "#060504"
+CARD    = "#0E0D0B"
+CARD2   = "#13110F"
+BORDER  = "#2A2723"
+ACCENT  = "#F4A259"      # ambre (UI, actif)
+GOLD    = "#F4A259"      # ambre coucher de soleil (séries de données)
+GOLD2   = "#D9822B"
+TEAL    = "#7CC7FF"
+BLUE    = "#5B8DEF"
+GREEN   = "#34D399"
+RED     = "#FF5A4F"
+ORANGE  = "#FF8A3D"
+PURPLE  = "#B79CFF"
+TEXT    = "#F5F2EC"
+TEXT2   = "#B5AFA4"
+TEXT3   = "#847E73"
 
 # ── CSS global ───────────────────────────────────────────────────────────────
 st.markdown(f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
 
 *, *::before, *::after {{ box-sizing: border-box; }}
 html, body, [data-testid="stAppViewContainer"],
 [data-testid="stMain"], .stMainBlockContainer {{
     background: {BG} !important;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+    font-family: 'Inter Tight', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+}}
+[data-testid="stAppViewContainer"] {{
+    background-image:
+        radial-gradient(ellipse 90% 380px at 50% -40px, rgba(244,162,89,.22), transparent 70%),
+        radial-gradient(ellipse 60% 300px at 100% 0%, rgba(124,199,255,.07), transparent 70%) !important;
+    background-repeat: no-repeat !important;
 }}
 [data-testid="stHeader"]     {{ background: transparent !important; box-shadow: none !important; }}
 [data-testid="stDecoration"] {{ display: none; }}
-.block-container {{ padding: 1.2rem 2rem 2rem !important; }}
+.block-container {{ padding: 1.2rem 2.4rem 2.5rem !important; max-width: 1500px; }}
 section[data-testid="stSidebar"] {{ background: {CARD} !important; }}
 ::-webkit-scrollbar {{ width: 5px; }}
-::-webkit-scrollbar-track {{ background: {CARD}; }}
+::-webkit-scrollbar-track {{ background: {BG}; }}
 ::-webkit-scrollbar-thumb {{ background: {BORDER}; border-radius: 4px; }}
+label, [data-testid="stWidgetLabel"] p {{ color: {TEXT2} !important; font-size: 12px !important; }}
 
-/* Onglets */
-[data-testid="stTabs"] [data-baseweb="tab-list"] {{
-    background: {CARD} !important;
-    border: 1px solid {BORDER} !important;
-    border-radius: 10px !important;
-    padding: 5px !important; gap: 3px !important;
+/* Hero */
+.hero {{
+    position: relative; overflow: hidden; text-align: center;
+    padding: 20px 24px 34px; margin-bottom: 18px;
+    border-radius: 28px; border: 1px solid rgba(255,255,255,.07);
+    background:
+        radial-gradient(ellipse 75% 110% at 50% 135%, rgba(244,162,89,.55), rgba(244,162,89,.12) 45%, transparent 70%),
+        linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.01));
 }}
-button[data-baseweb="tab"] {{
+.hero::before {{
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: radial-gradient(rgba(255,255,255,.22) 1px, transparent 1.2px);
+    background-size: 20px 20px;
+    -webkit-mask-image: radial-gradient(ellipse 75% 85% at 50% 55%, #000 0%, transparent 75%);
+            mask-image: radial-gradient(ellipse 75% 85% at 50% 55%, #000 0%, transparent 75%);
+    opacity: .95;
+}}
+.hero-nav {{
+    position: relative; display: flex; align-items: center; gap: 22px;
+    width: fit-content; max-width: 100%; margin: 0 auto 30px; padding: 9px 12px 9px 18px;
+    border-radius: 14px; background: rgba(255,255,255,.07); backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,.08);
+}}
+.hero-brand {{ display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 17px; color: {TEXT}; letter-spacing: -.3px; }}
+.hero-logo {{
+    width: 26px; height: 26px; border-radius: 7px; background: {ACCENT}; color: #0A0A08;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px;
+}}
+.hero-chip {{
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 1.2px;
+    text-transform: uppercase; padding: 9px 13px; border-radius: 9px;
+    background: rgba(255,255,255,.08); color: {TEXT};
+}}
+.hero-chip.lime {{ background: #F5F2EC; color: #0A0A08; }}
+.hero-chip.white {{ background: #fff; color: #0A0A08; }}
+.hero-title {{
+    position: relative; margin: 0 auto; max-width: 980px;
+    font-family: 'Inter Tight', sans-serif; font-weight: 500;
+    font-size: clamp(34px, 5.2vw, 66px); line-height: 1.02; letter-spacing: -2.2px; color: {TEXT};
+}}
+.hero-title span {{ color: {TEXT3}; }}
+.hero-sub {{
+    position: relative; margin-top: 18px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 2.2px;
+    text-transform: uppercase; color: {TEXT2};
+}}
+.hero-sub b {{ color: {ACCENT}; font-weight: 700; }}
+
+/* Onglets en pilule */
+[data-testid="stTabs"] [role="tablist"], [data-testid="stTabs"] [data-baseweb="tab-list"] {{
+    background: rgba(255,255,255,.05) !important; backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,.08) !important;
+    border-radius: 16px !important; padding: 6px !important; gap: 4px !important;
+    width: fit-content; max-width: 100%; margin: 0 auto 10px; flex-wrap: wrap;
+}}
+[data-baseweb="tab-highlight"], [data-baseweb="tab-border"] {{ display: none !important; }}
+[data-testid="stTab"], button[data-baseweb="tab"] {{
     color: {TEXT2} !important;
-    font-family: 'Inter', sans-serif !important;
-    font-size: 12px !important; font-weight: 600 !important;
-    border-radius: 7px !important; letter-spacing: .4px !important;
-    padding: 8px 18px !important; transition: all .2s ease !important;
+    font-family: 'Inter Tight', sans-serif !important;
+    font-size: 13px !important; font-weight: 500 !important;
+    border-radius: 11px !important; border: none !important; border-bottom: none !important;
+    letter-spacing: -.1px !important; height: auto !important;
+    padding: 9px 16px !important; transition: all .2s ease !important;
 }}
-button[aria-selected="true"] {{
-    background: linear-gradient(135deg, {GOLD} 0%, {GOLD2} 100%) !important;
-    color: #080D18 !important; font-weight: 800 !important;
-    box-shadow: 0 4px 15px rgba(245,166,35,.3) !important;
+[data-testid="stTab"] p {{ color: inherit !important; font-weight: inherit !important; font-size: 13px !important; }}
+[data-testid="stTab"]:hover, button[data-baseweb="tab"]:hover {{ color: {TEXT} !important; background: rgba(255,255,255,.07) !important; }}
+[data-testid="stTab"][aria-selected="true"], button[aria-selected="true"] {{
+    background: #F5F2EC !important; color: #0A0A08 !important; font-weight: 700 !important;
+    box-shadow: 0 4px 18px rgba(255,255,255,.10) !important;
 }}
 [data-testid="stTabsContent"] {{ background: transparent !important; border: none !important; padding-top: 0 !important; }}
 div[data-testid="metric-container"] {{ display: none !important; }}
 
 /* Cartes KPI */
 .kpi {{
-    background: {CARD}; border: 1px solid {BORDER}; border-radius: 14px;
-    padding: 20px 20px 16px; position: relative; overflow: hidden;
-    height: 108px; display: flex; flex-direction: column; justify-content: space-between;
+    background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.018));
+    border: 1px solid rgba(255,255,255,.08); border-radius: 18px;
+    padding: 20px 22px 16px; position: relative; overflow: hidden;
+    height: 112px; display: flex; flex-direction: column; justify-content: space-between;
+    transition: border-color .25s ease, transform .25s ease;
 }}
+.kpi:hover {{ border-color: rgba(244,162,89,.35); transform: translateY(-2px); }}
 .kpi-top {{
-    position: absolute; top: 0; left: 0; right: 0; height: 2px;
-    border-radius: 14px 14px 0 0;
+    position: absolute; top: 0; left: 22px; right: 22px; height: 1px; opacity: .9;
 }}
-.kpi-glow {{ position: absolute; top: 0; left: 0; right: 0; height: 60px; pointer-events: none; }}
-.kpi-icon {{ position: absolute; top: 14px; right: 16px; font-size: 22px; opacity: .12; }}
-.kpi-label {{ font-size: 10px; font-weight: 700; color: {TEXT2}; text-transform: uppercase; letter-spacing: 1.4px; }}
-.kpi-val {{ font-size: 26px; font-weight: 900; color: {TEXT}; line-height: 1; letter-spacing: -.5px; }}
-.kpi-delta {{ font-size: 11px; font-weight: 600; display: flex; align-items: center; gap: 4px; }}
+.kpi-glow {{ position: absolute; top: 0; left: 0; right: 0; height: 70px; pointer-events: none; opacity: .8; }}
+.kpi-icon {{ position: absolute; top: 14px; right: 16px; font-size: 22px; opacity: .10; }}
+.kpi-label {{ font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 500; color: {TEXT2}; text-transform: uppercase; letter-spacing: 1.5px; }}
+.kpi-val {{ font-size: 32px; font-weight: 500; color: {TEXT}; line-height: 1; letter-spacing: -1.2px; }}
+.kpi-delta {{ font-size: 11.5px; font-weight: 500; display: flex; align-items: center; gap: 4px; }}
 
-/* Cartes KPI cost — hauteur étendue */
+/* Cartes KPI cost */
 .kpi-cost {{
-    background: {CARD}; border: 1px solid {BORDER}; border-radius: 14px;
+    background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.018));
+    border: 1px solid rgba(255,255,255,.08); border-radius: 18px;
     padding: 16px 18px; position: relative; overflow: hidden;
 }}
-.kpi-cost-top {{ position: absolute; top: 0; left: 0; right: 0; height: 2px; border-radius: 14px 14px 0 0; }}
-.kpi-cost-label {{ font-size: 10px; font-weight: 700; color: {TEXT2}; text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 10px; }}
-.kpi-cost-val {{ font-size: 24px; font-weight: 900; color: {TEXT}; line-height: 1; }}
+.kpi-cost-top {{ position: absolute; top: 0; left: 18px; right: 18px; height: 1px; }}
+.kpi-cost-label {{ font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 500; color: {TEXT2}; text-transform: uppercase; letter-spacing: 1.3px; margin-bottom: 10px; }}
+.kpi-cost-val {{ font-size: 28px; font-weight: 500; color: {TEXT}; line-height: 1; letter-spacing: -1px; }}
 .kpi-cost-row {{ font-size: 11px; color: {TEXT2}; margin-top: 6px; display: flex; gap: 10px; align-items: center; }}
-.kpi-cost-badge {{
-    font-size: 11px; font-weight: 700;
-    padding: 2px 8px; border-radius: 20px;
-}}
-.progress-bar-bg {{
-    height: 4px; background: {BORDER}; border-radius: 2px; margin-top: 8px; overflow: hidden;
-}}
+.kpi-cost-badge {{ font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; }}
+.progress-bar-bg {{ height: 4px; background: rgba(255,255,255,.08); border-radius: 2px; margin-top: 8px; overflow: hidden; }}
 .progress-bar-fill {{ height: 100%; border-radius: 2px; transition: width .4s ease; }}
 
 /* En-têtes de section */
-.sh {{ display: flex; align-items: center; gap: 12px; margin: 22px 0 12px 0; }}
-.sh-dot {{ width: 6px; height: 6px; border-radius: 50%; background: {GOLD}; box-shadow: 0 0 8px {GOLD}; flex-shrink: 0; }}
-.sh-title {{ font-size: 10px; font-weight: 800; color: {GOLD}; text-transform: uppercase; letter-spacing: 2px; white-space: nowrap; }}
-.sh-line {{ flex: 1; height: 1px; background: linear-gradient(90deg, {BORDER} 0%, transparent 100%); }}
+.sh {{ display: flex; align-items: center; gap: 12px; margin: 28px 0 14px 0; }}
+.sh-dot {{ width: 7px; height: 7px; border-radius: 2px; background: {ACCENT}; box-shadow: 0 0 10px rgba(244,162,89,.7); flex-shrink: 0; }}
+.sh-title {{ font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700; color: {TEXT}; text-transform: uppercase; letter-spacing: 2.2px; white-space: nowrap; }}
+.sh-line {{ flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,.14) 0%, transparent 100%); }}
 
 /* Cartes alertes */
-.al {{ background: {CARD}; border: 1px solid {BORDER}; border-left: 3px solid; border-radius: 10px; padding: 14px 18px; margin-bottom: 10px; }}
-.al-row {{ font-size: 11px; color: {TEXT2}; margin-top: 4px; line-height: 1.65; }}
+.al {{ background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.015)); border: 1px solid rgba(255,255,255,.08); border-left: 3px solid; border-radius: 14px; padding: 15px 20px; margin-bottom: 10px; }}
+.al-row {{ font-size: 11.5px; color: {TEXT2}; margin-top: 4px; line-height: 1.65; }}
 .al-row b {{ color: {TEXT}; font-weight: 600; }}
-.al-badge {{ font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: .8px; }}
-.al-resp {{ display: inline-block; margin-top: 8px; font-size: 10px; font-weight: 600; color: {GOLD}; background: rgba(245,166,35,.08); border: 1px solid rgba(245,166,35,.2); padding: 2px 10px; border-radius: 20px; }}
+.al-badge {{ font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 700; padding: 3px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 1px; }}
+.al-resp {{ display: inline-block; margin-top: 8px; font-size: 10.5px; font-weight: 600; color: {ACCENT}; background: rgba(244,162,89,.08); border: 1px solid rgba(244,162,89,.22); padding: 2px 10px; border-radius: 20px; }}
 
 /* Tableau fiscal */
 .fisc-table {{ width: 100%; border-collapse: collapse; font-size: 12px; }}
 .fisc-table th {{
-    font-size: 10px; font-weight: 700; color: {TEXT3}; text-transform: uppercase;
-    letter-spacing: 1px; padding: 8px 12px; text-align: left;
+    font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 500; color: {TEXT3}; text-transform: uppercase;
+    letter-spacing: 1.3px; padding: 8px 12px; text-align: left;
     border-bottom: 1px solid {BORDER};
 }}
 .fisc-table td {{ padding: 9px 12px; color: {TEXT2}; border-bottom: 1px solid {BORDER}; }}
 .fisc-table tr:last-child td {{ border-bottom: none; }}
-.fisc-table tr:hover td {{ background: {CARD2}; }}
-.fisc-sep td {{ background: {CARD2} !important; font-weight: 700 !important; color: {TEXT} !important; font-size: 11px !important; }}
-.fisc-total td {{ font-weight: 800 !important; color: {TEXT} !important; font-size: 13px !important; border-top: 2px solid {BORDER} !important; }}
+.fisc-table tr:hover td {{ background: rgba(255,255,255,.04); }}
+.fisc-sep td {{ background: rgba(255,255,255,.05) !important; font-weight: 700 !important; color: {TEXT} !important; font-size: 11px !important; }}
+.fisc-total td {{ font-weight: 700 !important; color: {TEXT} !important; font-size: 13px !important; border-top: 2px solid {BORDER} !important; }}
 
-.disc {{ font-size: 11px; color: {TEXT3}; text-align: right; margin-top: 4px; letter-spacing: .3px; }}
+.disc {{ font-family: 'JetBrains Mono', monospace; font-size: 10px; color: {TEXT3}; text-align: center; margin: 2px 0 10px; letter-spacing: 1.2px; text-transform: uppercase; }}
+
+/* Animations */
+.kpi::after, .kpi-cost::after, .al::after {{
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s ease;
+    background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(244,162,89,.16), transparent 65%);
+}}
+.kpi:hover::after, .kpi-cost:hover::after, .al:hover::after {{ opacity: 1; }}
+.al {{ position: relative; overflow: hidden; }}
+.sh-dot {{ animation: pulseDot 2.4s ease-in-out infinite; }}
+@keyframes pulseDot {{ 0%,100% {{ box-shadow: 0 0 6px rgba(244,162,89,.5); }} 50% {{ box-shadow: 0 0 16px rgba(244,162,89,.95); }} }}
+[data-testid="stTabPanel"] {{ animation: panelIn .55s cubic-bezier(.2,.7,.2,1) both; }}
+@keyframes panelIn {{ from {{ opacity: 0; transform: translateY(14px); }} to {{ opacity: 1; transform: none; }} }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -436,7 +505,7 @@ def kpi_cost(label, val_str, cible_str, ecart_pct, unit, color=GOLD):
     ec_lbl = f"{ecart_pct:+.1f}%"
     pct_fill = min(100, max(0, 100 - abs(ecart_pct) * 2))
     fill_col = GREEN if up else RED
-    badge_bg = f"rgba(34,197,94,.12)" if up else f"rgba(239,68,68,.12)"
+    badge_bg = f"rgba(52,211,153,.12)" if up else f"rgba(255,90,79,.12)"
     return f"""
 <div class="kpi-cost">
   <div class="kpi-cost-top" style="background:{color};"></div>
@@ -464,76 +533,155 @@ def show(fig):
 
 def layout_dark(height=280, **extra):
     base = dict(
-        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor=CARD2, height=height,
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(255,255,255,.025)", height=height,
         margin=dict(l=4, r=4, t=16, b=4),
-        font=dict(family="Inter, Arial, sans-serif", size=10, color=TEXT2),
+        font=dict(family="Inter Tight, Inter, Arial, sans-serif", size=10, color=TEXT2),
         legend=dict(bgcolor="rgba(0,0,0,0)", borderwidth=0,
                     font=dict(size=10, color=TEXT2),
                     orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
         hoverlabel=dict(bgcolor=CARD, bordercolor=BORDER, font=dict(size=11, color=TEXT, family="Inter, Arial, sans-serif")),
-        modebar=dict(bgcolor="rgba(0,0,0,0)", color=TEXT3, activecolor=GOLD),
-        xaxis=dict(gridcolor=BORDER, linecolor=BORDER, zeroline=False, tickfont=dict(color=TEXT2, size=10)),
-        yaxis=dict(gridcolor=BORDER, linecolor=BORDER, zeroline=False, tickfont=dict(color=TEXT2, size=10)),
+        modebar=dict(bgcolor="rgba(0,0,0,0)", color=TEXT3, activecolor=ACCENT),
+        xaxis=dict(gridcolor="rgba(255,255,255,.06)", linecolor="rgba(255,255,255,.10)", zeroline=False, tickfont=dict(color=TEXT2, size=10)),
+        yaxis=dict(gridcolor="rgba(255,255,255,.06)", linecolor="rgba(255,255,255,.10)", zeroline=False, tickfont=dict(color=TEXT2, size=10)),
     )
     base.update(extra)
     return base
 
-# ── En-tête ───────────────────────────────────────────────────────────────────
-hc1, hc2 = st.columns([5, 1])
-with hc1:
-    st.markdown(f"""
-<div style="display:flex;align-items:center;gap:14px;padding:14px 20px;
-            background:{CARD};border:1px solid {BORDER};border-radius:14px;
-            margin-bottom:12px;position:relative;overflow:hidden;">
-  <div style="position:absolute;top:0;left:0;right:0;height:2px;
-              background:linear-gradient(90deg,{GOLD},{TEAL},transparent);"></div>
-  <div style="width:44px;height:44px;flex-shrink:0;
-              background:linear-gradient(135deg,{GOLD},{GOLD2});
-              border-radius:11px;display:flex;align-items:center;justify-content:center;
-              font-size:22px;box-shadow:0 4px 16px rgba(245,166,35,.4);">⚙️</div>
-  <div>
-    <div style="font-size:18px;font-weight:900;color:{TEXT};letter-spacing:.4px;">
-      ÎLE SUCRÉE INDUSTRIES
+# ── En-tête (hero animé) ──────────────────────────────────────────────────────
+HERO_HTML = r'''<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:transparent;font-family:'Inter Tight',sans-serif;overflow:hidden;color:#F5F2EC}
+.wrap{position:relative;height:100%;box-sizing:border-box;border-radius:28px;border:1px solid rgba(255,255,255,.09);overflow:hidden;
+  background:linear-gradient(180deg,#0d0b0a,#080706)}
+canvas{position:absolute;inset:0;width:100%;height:100%;
+  -webkit-mask-image:radial-gradient(ellipse 80% 90% at 50% 55%,#000 30%,transparent 85%);mask-image:radial-gradient(ellipse 80% 90% at 50% 55%,#000 30%,transparent 85%)}
+.glow{position:absolute;left:50%;bottom:-55%;width:95%;height:100%;transform:translateX(-50%);
+  background:radial-gradient(ellipse at 50% 50%,rgba(244,162,89,.60),rgba(244,162,89,.12) 45%,transparent 70%);
+  animation:breathe 7s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.75;transform:translateX(-50%) scale(1)}50%{opacity:1;transform:translateX(-50%) scale(1.08)}}
+.content{position:relative;z-index:2;text-align:center;padding:22px 24px 0}
+.nav{display:inline-flex;align-items:center;gap:12px;padding:9px 12px 9px 16px;border-radius:14px;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(10px);
+  opacity:0;transform:translateY(-14px);animation:navIn .9s cubic-bezier(.2,.7,.2,1) .1s forwards}
+@keyframes navIn{to{opacity:1;transform:none}}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.3px;margin-right:8px}
+.logo{width:26px;height:26px;border-radius:7px;background:#F4A259;color:#0A0A08;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+.chip{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;
+  padding:9px 13px;border-radius:9px;background:rgba(255,255,255,.08);white-space:nowrap}
+.chip.w{background:#F5F2EC;color:#0A0A08}
+.title{margin:34px auto 0;max-width:1000px;font-weight:500;font-size:clamp(32px,5.3vw,68px);line-height:1.03;letter-spacing:-2.3px}
+.title .l2{color:#8f897e}
+.w1{display:inline-block;opacity:0;filter:blur(14px);transform:translateY(30px);
+  animation:wordIn 1.1s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--i)*.09s + .45s);margin-right:.22em}
+@keyframes wordIn{to{opacity:1;filter:blur(0);transform:none}}
+.sub{margin-top:20px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:2.2px;text-transform:uppercase;color:#b5afa4;
+  opacity:0;animation:fade 1s ease 1.7s forwards}
+.sub b{color:#F4A259}
+@keyframes fade{to{opacity:1}}
+.scan{position:absolute;left:0;right:0;height:1px;top:0;background:linear-gradient(90deg,transparent,rgba(244,162,89,.55),transparent);
+  animation:scan 5.5s linear infinite;opacity:.0}
+@keyframes scan{0%{top:0;opacity:0}10%{opacity:.8}90%{opacity:.8}100%{top:100%;opacity:0}}
+</style></head><body>
+<div class="wrap">
+  <div class="glow"></div><canvas id="c"></canvas><div class="scan"></div>
+  <div class="content">
+    <div class="nav">
+      <div class="brand"><div class="logo">Î</div>Île Sucrée Industries</div>
+      <div class="chip" data-pre="CA YTD · " data-val="__CA__" data-dec="1" data-suf=" M€"></div>
+      <div class="chip" data-pre="TRS · " data-val="__TRS__" data-dec="1" data-suf=" %"></div>
+      <div class="chip" data-pre="IS estimé · " data-val="__IS__" data-dec="0" data-suf=" k€"></div>
+      <div class="chip w">Arrêté octobre 2026</div>
     </div>
-    <div style="font-size:11px;color:{TEXT2};margin-top:2px;letter-spacing:.2px;">
-      Tableau de bord de pilotage de la performance industrielle · La Réunion
+    <div class="title">
+      <div id="l1"></div><div id="l2" class="l2"></div>
     </div>
+    <div class="sub">Tableau de bord de pilotage · PME agroalimentaire · <b>La Réunion</b></div>
   </div>
-  <div style="margin-left:auto;display:flex;gap:20px;align-items:center;">
-    <div style="text-align:center;">
-      <div style="font-size:9px;color:{TEXT3};text-transform:uppercase;letter-spacing:1px;">CA YTD</div>
-      <div style="font-size:14px;font-weight:800;color:{GOLD};">{ca_ytd/1000:.1f} M€</div>
-    </div>
-    <div style="width:1px;height:30px;background:{BORDER};"></div>
-    <div style="text-align:center;">
-      <div style="font-size:9px;color:{TEXT3};text-transform:uppercase;letter-spacing:1px;">TRS moy.</div>
-      <div style="font-size:14px;font-weight:800;color:{TEAL};">{trs_moy:.1f}%</div>
-    </div>
-    <div style="width:1px;height:30px;background:{BORDER};"></div>
-    <div style="text-align:center;">
-      <div style="font-size:9px;color:{TEXT3};text-transform:uppercase;letter-spacing:1px;">IS estimé</div>
-      <div style="font-size:14px;font-weight:800;color:{PURPLE};">{is_net:.0f} k€</div>
-    </div>
-  </div>
-</div>""", unsafe_allow_html=True)
+</div>
+<script>
+// titre mot à mot
+function words(id,txt,start){const el=document.getElementById(id);txt.split(' ').forEach((w,i)=>{const s=document.createElement('span');s.className='w1';s.style.setProperty('--i',start+i);s.textContent=w;el.appendChild(s)})}
+words('l1','Piloter la performance,',0);words('l2','pas seulement la moyenne.',3);
+// compteurs
+document.querySelectorAll('.chip[data-val]').forEach(el=>{
+  const v=parseFloat(el.dataset.val),d=+el.dataset.dec,t0=performance.now()+700,dur=1500;
+  el.textContent=el.dataset.pre+(0).toFixed(d)+el.dataset.suf;
+  (function tick(n){const p=Math.min(1,Math.max(0,(n-t0)/dur)),e=1-Math.pow(1-p,3);
+    el.textContent=el.dataset.pre+(v*e).toFixed(d)+el.dataset.suf; if(p<1)requestAnimationFrame(tick)})(performance.now());
+});
+// réseau de points
+const c=document.getElementById('c'),x=c.getContext('2d');let W,H,pts=[],m={x:-999,y:-999};
+function resize(){const dpr=Math.min(2,devicePixelRatio||1);W=c.clientWidth;H=c.clientHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);
+  const n=Math.round(W*H/8500);pts=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35,r:Math.random()*1.3+.4}))}
+addEventListener('resize',resize);resize();
+document.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();m.x=e.clientX-r.left;m.y=e.clientY-r.top});
+document.addEventListener('mouseleave',()=>{m.x=m.y=-999});
+(function frame(){x.clearRect(0,0,W,H);
+  for(const p of pts){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;
+    x.beginPath();x.arc(p.x,p.y,p.r,0,6.283);x.fillStyle='rgba(255,255,255,.55)';x.fill();}
+  for(let i=0;i<pts.length;i++){const a=pts[i];
+    for(let j=i+1;j<pts.length;j++){const b=pts[j],dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy);
+      if(d<115){x.strokeStyle='rgba(124,199,255,'+(1-d/115)*.38+')';x.lineWidth=.7;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke()}}
+    const dm=Math.hypot(a.x-m.x,a.y-m.y);
+    if(dm<170){x.strokeStyle='rgba(244,162,89,'+(1-dm/170)*.75+')';x.lineWidth=.9;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(m.x,m.y);x.stroke()}}
+  requestAnimationFrame(frame)})();
 
-with hc2:
-    st.markdown(f"""
-<div style="background:{CARD};border:1px solid {BORDER};border-radius:14px;
-            padding:12px 16px;text-align:right;margin-bottom:12px;
-            position:relative;overflow:hidden;height:72px;
-            display:flex;flex-direction:column;justify-content:center;">
-  <div style="position:absolute;top:0;left:0;right:0;height:2px;
-              background:linear-gradient(90deg,transparent,{GOLD});"></div>
-  <div style="font-size:9px;color:{TEXT3};text-transform:uppercase;letter-spacing:1px;">Arrêté au</div>
-  <div style="font-size:15px;font-weight:800;color:{TEXT};margin:3px 0 1px;">Octobre 2026</div>
-  <div style="font-size:9px;color:{TEXT3};">YTD Jan–Oct 2026</div>
-</div>""", unsafe_allow_html=True)
+// ───── Animations globales injectées dans la page parent ─────
+try{
+const code='('+function(){
+  if(window.__ile)return;window.__ile=true;
+  const D=document;D.body.classList.add('ile-js');
+  const ease=t=>1-Math.pow(1-t,3);
+  function countUp(el){
+    const txt=el.textContent.trim();
+    if(el.dataset.cuTxt===txt&&el.dataset.cu)return;
+    if(/\d[\s\u202f\u00a0]\d{3}/.test(txt)){el.dataset.cu=1;el.dataset.cuTxt=txt;return}
+    const m=txt.match(/^(\D*?)(\d+(?:[.,]\d+)?)(.*)$/);if(!m){el.dataset.cu=1;el.dataset.cuTxt=txt;return}
+    const pre=m[1],num=m[2],suf=m[3],sep=num.indexOf(',')>=0?',':'.',dec=(num.split(/[.,]/)[1]||'').length,val=parseFloat(num.replace(',','.'));
+    el.dataset.cu=1;el.dataset.cuTxt=txt;el.__anim=true;const t0=performance.now(),dur=1100;
+    (function tick(n){const p=Math.min(1,(n-t0)/dur),v=val*ease(p);
+      el.textContent=pre+(p<1?v.toFixed(dec):num).replace('.',sep)+suf; if(p<1)requestAnimationFrame(tick);else{el.textContent=txt;el.__anim=false}})(t0);
+  }
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');
+      e.target.querySelectorAll&&e.target.querySelectorAll('.kpi-val,.kpi-cost-val').forEach(countUp);io.unobserve(e.target)}}),{threshold:.12});
+  function scan(){
+    D.querySelectorAll('.kpi,.kpi-cost,.al,.sh,[data-testid="stPlotlyChart"],.fisc-table').forEach(el=>{
+      if(el.__io)return;el.__io=true;
+      const sib=[...el.parentElement.children].indexOf(el);el.style.transitionDelay=(Math.min(sib,7)*70)+'ms';
+      const col=el.closest('[data-testid="stColumn"]');
+      if(col){const ci=[...col.parentElement.children].indexOf(col);el.style.transitionDelay=(ci*90)+'ms'}
+      io.observe(el)});
+    D.querySelectorAll('.kpi-val,.kpi-cost-val').forEach(el=>{
+      if(el.__anim)return;if(el.dataset.cu&&el.dataset.cuTxt!==el.textContent.trim()){el.dataset.cu='';}
+    });
+  }
+  let t;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(scan,80)}).observe(D.body,{childList:true,subtree:true,characterData:true});
+  scan();
+  D.addEventListener('mousemove',e=>{const c=e.target.closest&&e.target.closest('.kpi,.kpi-cost,.al');if(!c)return;
+    const r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px')});
+}.toString()+')()';
+const P=window.parent.document;
+if(!P.getElementById('ile-anim-style')){
+  const st=P.createElement('style');st.id='ile-anim-style';
+  st.textContent=`
+  .ile-js .kpi,.ile-js .kpi-cost,.ile-js .al,.ile-js .sh,.ile-js .fisc-table{opacity:0;transform:translateY(26px);
+    transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1),border-color .25s}
+  .ile-js [data-testid="stPlotlyChart"]{opacity:0;transition:opacity 1s ease}
+  .ile-js .kpi.in,.ile-js .kpi-cost.in,.ile-js .al.in,.ile-js .sh.in,.ile-js .fisc-table.in{opacity:1;transform:none}
+  .ile-js [data-testid="stPlotlyChart"].in{opacity:1}`;
+  P.head.appendChild(st);
+}
+const s=P.createElement('script');s.textContent=code;P.head.appendChild(s);
+}catch(e){}
+</script></body></html>'''
 
-st.markdown(
-    '<div class="disc">⚠ Données entièrement fictives — démonstration de compétences techniques</div>',
-    unsafe_allow_html=True
-)
+_hero = HERO_HTML.replace("__CA__", f"{ca_ytd/1000:.1f}").replace("__TRS__", f"{trs_moy:.1f}").replace("__IS__", f"{is_net:.0f}")
+if hasattr(st, "iframe"):
+    st.iframe(_hero, height=345)
+else:  # anciennes versions de Streamlit
+    import streamlit.components.v1 as components
+    components.html(_hero, height=345)
 
 # ── Onglets ───────────────────────────────────────────────────────────────────
 tab1, tab2, tab3, tab4, tab5, tab_achat, tab6 = st.tabs([
@@ -663,7 +811,7 @@ with tab1:
     pct_r    = ca_tot_r / ca_tot_b * 100
 
     # Couleurs : mois sélectionné plus lumineux
-    bar_colors_b = [GOLD if i == M_dir else "#2C4268" for i in range(len(MOIS))]
+    bar_colors_b = [GOLD if i == M_dir else "#3B362E" for i in range(len(MOIS))]
     bar_colors_r = []
     for i, (r, b) in enumerate(zip(ca_tot_r, ca_tot_b)):
         base = GREEN if r >= b else RED
@@ -827,9 +975,9 @@ with tab1:
 <div style="background:{CARD};border:1px solid {BORDER};border-radius:10px;
             padding:16px 20px;margin-top:14px;position:relative;overflow:hidden;">
   <div style="position:absolute;top:0;left:0;right:0;height:2px;
-              background:linear-gradient(90deg,{GOLD},{ORANGE},transparent);"></div>
-  <div style="font-size:10px;font-weight:800;color:{GOLD};text-transform:uppercase;
-              letter-spacing:2px;margin-bottom:4px;">⚡ {title}</div>
+              background:linear-gradient(90deg,{ACCENT},transparent);"></div>
+  <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:700;color:{ACCENT};text-transform:uppercase;
+              letter-spacing:2px;margin-bottom:6px;">⚡ {title}</div>
   <div style="font-size:11px;color:{TEXT2};">{subtitle}</div>
 </div>""", unsafe_allow_html=True)
 
@@ -878,7 +1026,7 @@ with tab1:
             ("Effet annualisé", f"{_dmg*12:+.0f} k€", "à CA total constant", _dmg >= 0, PURPLE),
         ])
         st.markdown(f"""
-<div style="margin-top:10px;background:rgba(34,197,94,.06);border:1px solid {GREEN if _dmg>=0 else RED};
+<div style="margin-top:10px;background:rgba(52,211,153,.06);border:1px solid {GREEN if _dmg>=0 else RED};
             border-radius:8px;padding:10px 16px;font-size:12px;font-weight:600;color:{GREEN if _dmg>=0 else RED};">
   Reporter {mix_pct}% du CA {g_src} ({_tm[_i]:.0f}% de marge) vers {g_dst} ({_tm[_j]:.0f}% de marge) :
   marge globale {_t0:.1f}% → {_t1:.1f}%, sans vendre un euro de plus.
@@ -1055,9 +1203,9 @@ with tab2:
             mg_moy_ref = float(np.average(mg_clients, weights=ca_clients_ytd))
             ca_med_ref = float(np.median(ca_clients_ytd))
             fig_sc.add_shape(type="rect", x0=0, x1=ca_med_ref, y0=mg_moy_ref, y1=55,
-                             fillcolor="rgba(34,197,94,.04)", line_width=0)
+                             fillcolor="rgba(52,211,153,.04)", line_width=0)
             fig_sc.add_shape(type="rect", x0=ca_med_ref, x1=max(ca_f)*1.1, y0=20, y1=mg_moy_ref,
-                             fillcolor="rgba(239,68,68,.04)", line_width=0)
+                             fillcolor="rgba(255,90,79,.04)", line_width=0)
             fig_sc.add_hline(y=mg_moy_ref,
                              line=dict(color=BORDER, width=1, dash="dot"),
                              annotation_text=" Marge moy. portfolio",
@@ -1258,7 +1406,7 @@ with tab2:
 </div>""", unsafe_allow_html=True)
 
     st.markdown(f"""
-<div style="margin-top:10px;background:{'rgba(239,68,68,.08)' if passe_seuil else 'rgba(34,197,94,.06)'};
+<div style="margin-top:10px;background:{'rgba(255,90,79,.08)' if passe_seuil else 'rgba(52,211,153,.06)'};
             border:1px solid {RED if passe_seuil else GREEN};border-radius:8px;
             padding:10px 16px;font-size:12px;font-weight:600;color:{col_res};">
   {statut} &nbsp;—&nbsp;
@@ -1389,7 +1537,7 @@ with tab3:
                 bgcolor=CARD2, borderwidth=1, bordercolor=BORDER,
                 steps=[
                     dict(range=[60, 70], color="#0D1521"),
-                    dict(range=[70, cible], color="#131E2E"),
+                    dict(range=[70, cible], color="#1A1713"),
                     dict(range=[cible, 100], color="#0F2318"),
                 ],
                 threshold=dict(line=dict(color=acolor, width=3), thickness=0.85, value=cible)
@@ -1417,7 +1565,7 @@ with tab3:
             paper_bgcolor="rgba(0,0,0,0)",
             title=dict(text="Performance globale — Radar multi-critères", font=dict(size=11, color=TEXT3), x=0.01, y=0.99, xanchor="left"),
             hoverlabel=dict(bgcolor=CARD, bordercolor=BORDER, font=dict(size=11, color=TEXT, family="Inter, Arial, sans-serif")),
-            modebar=dict(bgcolor="rgba(0,0,0,0)", color=TEXT3, activecolor=GOLD),
+            modebar=dict(bgcolor="rgba(0,0,0,0)", color=TEXT3, activecolor=ACCENT),
             polar=dict(
                 bgcolor=CARD2,
                 radialaxis=dict(range=[0, 110], gridcolor=BORDER,
@@ -1968,7 +2116,7 @@ with tab5:
             paper_bgcolor="rgba(0,0,0,0)", showlegend=False,
             title=dict(text="Répartition par type de contrat", font=dict(size=11, color=TEXT3), x=0.01, y=0.99, xanchor="left"),
             hoverlabel=dict(bgcolor=CARD, bordercolor=BORDER, font=dict(size=11, color=TEXT, family="Inter, Arial, sans-serif")),
-            modebar=dict(bgcolor="rgba(0,0,0,0)", color=TEXT3, activecolor=GOLD),
+            modebar=dict(bgcolor="rgba(0,0,0,0)", color=TEXT3, activecolor=ACCENT),
             font=dict(family="Inter, Arial, sans-serif", size=10, color=TEXT2)
         )
         show(fig_cont)
@@ -1988,7 +2136,7 @@ with tab5:
             paper_bgcolor="rgba(0,0,0,0)", showlegend=False,
             title=dict(text="Catégories socioprofessionnelles", font=dict(size=11, color=TEXT3), x=0.01, y=0.99, xanchor="left"),
             hoverlabel=dict(bgcolor=CARD, bordercolor=BORDER, font=dict(size=11, color=TEXT, family="Inter, Arial, sans-serif")),
-            modebar=dict(bgcolor="rgba(0,0,0,0)", color=TEXT3, activecolor=GOLD),
+            modebar=dict(bgcolor="rgba(0,0,0,0)", color=TEXT3, activecolor=ACCENT),
             font=dict(family="Inter, Arial, sans-serif", size=10, color=TEXT2)
         )
         show(fig_cat)
@@ -2145,7 +2293,7 @@ with tab_achat:
         (ka3, "Surcoût fret actuel",      f"+{surcout_fret:.0f} k€",
          "vs fret budgété — fret maritime tendu",        False,             "🚢", ORANGE),
         (ka4, "Exposition budget N+1",    f"{expo_n1:.0f} k€",
-         "Estimation achats 2027 aux cours actuels",     True,              "📊", PURPLE),
+         "Achats 2027 aux cours actuels, hors logistique",     True,              "📊", PURPLE),
     ]:
         with col:
             st.markdown(kpi(label, val, delta, icon, up, color), unsafe_allow_html=True)
@@ -2162,7 +2310,7 @@ with tab_achat:
         ecart_col = GREEN if ecart_pct > 0 else RED
         log_ec    = LOG_ACT_MP[i] - LOG_BUD_MP[i]
         log_col   = GREEN if log_ec <= 0 else ORANGE
-        couv_bg   = "rgba(34,197,94,.12)" if COUV_PCT[i] == 100 else ("rgba(245,166,35,.12)" if COUV_PCT[i] >= 85 else "rgba(249,115,22,.12)")
+        couv_bg   = "rgba(52,211,153,.12)" if COUV_PCT[i] == 100 else ("rgba(245,166,35,.12)" if COUV_PCT[i] >= 85 else "rgba(249,115,22,.12)")
         couv_col  = GREEN if COUV_PCT[i] == 100 else (GOLD if COUV_PCT[i] >= 85 else ORANGE)
         bar_pct   = min(100, int(abs(ecart_pct) * 4))
         bar_col   = GREEN if ecart_pct > 0 else RED
@@ -2388,13 +2536,13 @@ with tab6:
     sec("Alertes performance — semaine 45 · 3 nov. 2026")
 
     alertes = [
-        dict(prio="CRITIQUE", border=RED,    bbg="rgba(239,68,68,.15)",  bc=RED,
+        dict(prio="CRITIQUE", border=RED,    bbg="rgba(255,90,79,.15)",  bc=RED,
              titre="Sucrerie — TRS en décrochage",
              val=f"{trs[1,M]:.1f}%", cible="78%",
              cause="Arrêt non planifié (pompe centrifuge) — 4 h perdues semaine 44",
              action="Maintenance préventive à programmer avant semaine 46",
              resp="Resp. Production"),
-        dict(prio="CRITIQUE", border=RED,    bbg="rgba(239,68,68,.15)",  bc=RED,
+        dict(prio="CRITIQUE", border=RED,    bbg="rgba(255,90,79,.15)",  bc=RED,
              titre="Chocolat Lait — Marge sous objectif",
              val=f"{taux_marge[1,M]:.1f}%", cible="36%",
              cause="Hausse matières cacao +8% (fèves Sambirano) non répercutée sur PV",
@@ -2412,7 +2560,7 @@ with tab6:
              cause="Dérive progressive depuis août — surconsommation emballage",
              action="Audit poste emballage — analyse des pertes par format",
              resp="Resp. Production"),
-        dict(prio="POSITIF", border=GREEN,   bbg="rgba(34,197,94,.15)",   bc=GREEN,
+        dict(prio="POSITIF", border=GREEN,   bbg="rgba(52,211,153,.15)",   bc=GREEN,
              titre="Sirops — Marge brute en dépassement",
              val=f"{taux_marge[4,M]:.1f}%", cible="45%",
              cause="Recette optimisée (réduction sucre, qualité maintenue)",
