@@ -1208,7 +1208,8 @@ with tab2:
                              fillcolor="rgba(255,90,79,.04)", line_width=0)
             fig_sc.add_hline(y=mg_moy_ref,
                              line=dict(color=BORDER, width=1, dash="dot"),
-                             annotation_text=" Marge moy. portfolio",
+                             annotation_text="Marge moy. portfolio",
+                             annotation_position="bottom left",
                              annotation=dict(font=dict(color=TEXT3, size=9)))
             fig_sc.add_vline(x=ca_med_ref,
                              line=dict(color=BORDER, width=1, dash="dot"))
@@ -1239,12 +1240,12 @@ with tab2:
                        tickfont=dict(color=TEXT2, size=10)),
             legend=dict(bgcolor="rgba(0,0,0,0)", borderwidth=0,
                         font=dict(size=9, color=TEXT2),
-                        x=0.01, y=0.99, xanchor="left", yanchor="top", orientation="v"),
+                        x=0.99, y=0.99, xanchor="right", yanchor="top", orientation="v"),
             margin=dict(l=4, r=4, t=20, b=4),
             annotations=[
                 dict(x=ca_med_ref*1.5, y=21.5, text="⚠ Gros volume, faible marge",
                      font=dict(size=9, color=RED), showarrow=False),
-                dict(x=20, y=53, text="✓ Forte marge · à développer",
+                dict(x=0, y=53, text="✓ Forte marge · à développer", xanchor="left",
                      font=dict(size=9, color=GREEN), showarrow=False),
             ]
         ))
